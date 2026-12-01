@@ -1,0 +1,13 @@
+{
+  "name": "karabasan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Karabasan: karanlık ormanda sekiz sayfa. Tek başına ya da arkadaşlarla oynanan tarayıcı oyunu.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

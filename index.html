@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karabasan</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hushed and tense, a campfire story told in a whisper
+   IDEA: a notebook page nailed to a tree at night, read by torchlight
+   PICTURE: the game itself, full bleed; the title card is a moonlit forest with the red-capped Karabasan between the trunks
+   COLOUR and TYPE: night ink #04060a, bone paper #d9d0bd, cap red #b3261c, team blue #3d6fd1; Special Elite + Caveat
+   LAYOUT: full-screen canvas, centred cards for menu / lobby / end, HUD tucked into the corners */
+:root{color-scheme:dark;--bg:#04060a;--ink:#e6e0d2;--dim:#9a9384;--red:#c4352a;--blue:#4f7fe0;--paper:#d9d0bd;--line:#232a36;--f1:'Special Elite','Courier New',monospace;--f2:'Caveat','Comic Sans MS',cursive}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 var(--f1)}
+#wrap{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#gl{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#gl{visibility:hidden}.g #gl{visibility:visible}
+#fx{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;opacity:.06;mix-blend-mode:screen}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.78) 100%)}
+#red{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(120,8,4,.6) 100%);opacity:0}
+#fade{position:absolute;inset:0;pointer-events:none;background:#cfc6b4;opacity:0;transition:opacity 3s}
+#hud,#tags{position:absolute;inset:0;pointer-events:none;display:none}
+.on #hud,.on #tags{display:block}
+#pg{position:absolute;left:18px;top:14px;font-size:18px;text-shadow:0 0 6px #000,0 0 2px #000}
+#pg .r{color:#ff7a6e}#pg .b{color:#8fb0ff}
+#feed{position:absolute;right:16px;top:14px;display:grid;gap:4px;justify-items:end;font-size:14px;text-shadow:0 0 6px #000}
+#feed span{background:rgba(0,0,0,.45);padding:2px 8px;transition:opacity 1s}
+#bars{position:absolute;left:18px;bottom:16px;display:grid;gap:6px;font-size:13px;color:var(--dim)}
+.bar{display:grid;grid-template-columns:52px 110px;align-items:center;gap:8px}
+.bar i{display:block;height:5px;background:rgba(255,255,255,.12)}
+.bar b{display:block;height:100%;background:var(--ink);width:100%}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(230,224,210,.35)}
+#pr{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);font-size:15px;padding:4px 10px;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s;white-space:nowrap}
+#msg{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:max-content;max-width:min(560px,88vw);text-align:center;font:700 clamp(26px,4.5vw,40px)/1.1 var(--f2);color:var(--paper);text-shadow:0 0 12px #000,0 0 2px #000;opacity:0;transition:opacity .6s}
+#msg small{display:block;font:15px var(--f1);color:var(--dim);margin-top:8px}
+#spec{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:15px;background:rgba(0,0,0,.55);padding:4px 12px;display:none;white-space:nowrap}
+.tag{position:absolute;transform:translate(-50%,-100%);font-size:13px;white-space:nowrap;text-shadow:0 0 4px #000,0 0 2px #000;color:#cfe0b8}
+.tag.r{color:#ff8b80}.tag.b{color:#9db9ff}
+.screen{position:absolute;inset:0;display:flex;padding:20px;overflow:auto;background:rgba(2,3,5,.9)}
+.screen[hidden]{display:none}
+.card{width:min(780px,100%);margin:auto}
+#menu{background:var(--bg);padding:0}
+#menu .card{padding:0 20px 28px}
+.art{height:clamp(170px,36vh,330px);margin:0 -20px;border-bottom:1px solid var(--line)}
+.art svg{width:100%;height:100%;display:block}
+h1{font:400 clamp(42px,8vw,72px)/1 var(--f1);margin:20px 0 6px}
+h2{font:400 clamp(32px,6vw,54px)/1.05 var(--f1);margin:0 0 10px;text-wrap:balance}
+.lede{font:600 clamp(20px,3vw,26px)/1.25 var(--f2);color:var(--paper);margin:0 0 18px;max-width:60ch}
+label{display:block;font-size:14px;color:var(--dim);margin-bottom:6px}
+input{font:16px var(--f1);color:var(--ink);background:#0c1017;border:1px solid #2b3442;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin:16px 0}
+.box{border:1px solid var(--line);padding:16px;background:rgba(10,14,20,.6)}
+.box h3{font:400 18px var(--f1);margin:0 0 4px;color:var(--paper)}
+.box p{margin:0 0 12px;font-size:14px;color:var(--dim)}
+button{font:inherit;font-size:17px;color:#0b0b0b;background:var(--paper);border:0;padding:10px 20px;min-height:44px;cursor:pointer;white-space:nowrap}
+button:hover{background:#fff}
+button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink);border:1px solid #3a4352}
+button.ghost:hover{background:#121823}
+.join{display:flex;gap:8px}.join input{text-transform:uppercase;letter-spacing:.2em;width:8em;flex:none}
+.note{font-size:13px;color:var(--dim);margin:12px 0 0}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--paper)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:12px 0 0;font-size:15px}
+dt{color:var(--paper);white-space:nowrap}dd{margin:0;color:var(--dim)}
+.err{color:#ff8b80;min-height:1.4em;margin:8px 0 0;font-size:14px}
+/* lobby */
+.lobtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.k{font-size:14px;color:var(--dim);margin:0}
+.code{font:400 clamp(54px,11vw,92px)/1 var(--f1);letter-spacing:.12em;margin:4px 0 8px;color:var(--paper)}
+.link{font-size:14px;color:var(--dim);overflow-wrap:anywhere;margin:0 0 10px}
+#qr{width:clamp(140px,26vw,210px);height:auto;aspect-ratio:1;background:#fff;image-rendering:pixelated}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.seg button{background:transparent;color:var(--ink);border:1px solid #3a4352}
+.seg button.sel{background:var(--paper);color:#0b0b0b;border-color:var(--paper)}
+.seg button:disabled{opacity:.8;cursor:default}
+#mdesc{font-size:14px;color:var(--dim);margin:0 0 14px;max-width:62ch}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.teams.one{grid-template-columns:minmax(0,1fr)}
+.tm{border-top:3px solid var(--paper);padding:10px 0 0}
+.tm.r{border-color:var(--red)}.tm.b{border-color:var(--blue)}
+.tm h3{margin:0 0 8px;font:400 18px var(--f1)}
+.tm ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.tm li{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm li i{font-style:normal;color:var(--dim);font-size:13px}
+.lbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+#lwait{color:var(--dim);font-size:14px;margin:0}
+#end p,#pause p{margin:0 0 16px;color:var(--dim)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 20px;font-size:15px}
+.stats b{display:block;font:400 28px var(--f1);color:var(--paper)}
+/* touch */
+#touch{display:none;position:absolute;inset:0;pointer-events:none}
+.touch.on #touch{display:block}
+#lz,#rz{position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none}
+#lz{left:0;width:45%}#rz{right:0;width:55%}
+#stick{position:absolute;width:110px;height:110px;margin:-55px;border:1px solid rgba(255,255,255,.2);border-radius:50%;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(255,255,255,.18)}
+#tb{position:absolute;right:14px;bottom:16px;display:flex;gap:10px;pointer-events:auto}
+
+.touch #bars{bottom:78px}
+#tb button{min-width:60px;padding:10px 12px;font-size:15px;background:rgba(217,208,189,.16);color:var(--ink)}
+@media(max-width:600px){.grid2,.lobtop{grid-template-columns:minmax(0,1fr)}#qr{justify-self:start}.teams{gap:10px}}
+@media(prefers-reduced-motion:reduce){#fade,#msg,#pr{transition:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="gl" aria-label="Oyun alanı"></canvas>
+  <canvas id="fx"></canvas>
+  <div id="vig"></div><div id="red"></div><div id="fade"></div>
+  <div id="tags"></div>
+  <div id="hud">
+    <div id="pg"></div>
+    <div id="feed"></div>
+    <div id="spec"></div>
+    <div id="dot"></div>
+    <div id="pr"></div>
+    <div id="msg"></div>
+    <div id="bars"><div class="bar"><span>Fener</span><i><b id="bat"></b></i></div><div class="bar"><span>Nefes</span><i><b id="sta"></b></i></div></div>
+  </div>
+  <div id="touch"><div id="lz"></div><div id="rz"></div><div id="stick"><i id="knob"></i></div>
+    <div id="tb"><button id="tLight">Fener</button><button id="tTake">Al</button><button id="tRun">Koş</button></div></div>
+
+  <section id="menu" class="screen">
+    <div class="card">
+      <div class="art"><svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#04060a"/></linearGradient>
+          <radialGradient id="moon"><stop offset="0" stop-color="#e8e4d4" stop-opacity=".85"/><stop offset=".22" stop-color="#e8e4d4" stop-opacity=".22"/><stop offset="1" stop-color="#e8e4d4" stop-opacity="0"/></radialGradient>
+          <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb0c4" stop-opacity="0"/><stop offset=".6" stop-color="#9fb0c4" stop-opacity=".1"/><stop offset="1" stop-color="#9fb0c4" stop-opacity="0"/></linearGradient>
+          <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".0"/><stop offset=".35" stop-color="#ffe9b8" stop-opacity=".22"/><stop offset="1" stop-color="#ffe9b8" stop-opacity=".05"/></linearGradient>
+          <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.4"/></filter>
+        </defs>
+        <rect width="800" height="340" fill="url(#sky)"/>
+        <circle cx="640" cy="78" r="130" fill="url(#moon)"/>
+        <circle cx="640" cy="78" r="25" fill="#e9e5d6" opacity=".9"/>
+        <g id="far" fill="#0a1019"></g>
+        <rect y="190" width="800" height="100" fill="url(#mist)"/>
+        <g id="mid" fill="#06090e"></g>
+        <g>
+          <path d="M446 300 L450 252 Q440 222 452 204 Q468 192 486 204 Q498 222 488 252 L492 300 L484 286 L477 301 L470 284 L463 301 L456 286 Z" fill="#040507"/>
+          <path d="M452 210 Q434 240 432 292 M486 210 Q503 240 506 292" stroke="#1a1817" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          <path d="M432 292 l-5 11 M432 292 l-1 13 M432 292 l4 12 M506 292 l-4 12 M506 292 l1 13 M506 292 l5 11" stroke="#1a1817" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="469" cy="190" rx="12.5" ry="14" fill="#060708"/>
+          <path d="M456 183 Q458 150 476 124 Q472 150 482 182 Z" fill="#a3231b"/>
+          <g fill="#ffb347" filter="url(#glow)"><circle cx="464.5" cy="192" r="3.6"/><circle cx="473.5" cy="192" r="3.6"/></g>
+          <g fill="#ffd38a"><circle cx="464.5" cy="192" r="1.9"/><circle cx="473.5" cy="192" r="1.9"/></g>
+        </g>
+        <rect x="512" y="40" width="11" height="262" fill="#05080c"/>
+        <path d="M0 340 L150 196 L214 236 Z" fill="url(#beam)"/>
+        <g fill="#020304"><rect x="36" y="0" width="48" height="320"/><rect x="150" y="0" width="34" height="320"/><rect x="726" y="0" width="62" height="320"/>
+          <path d="M84 120 l70 -40 l2 5 l-68 42Z M726 160 l-60 -36 l-2 5 l58 38Z M184 90 l40 -30 l2 4 l-38 31Z"/></g>
+        <g transform="rotate(-5 172 222)"><rect x="160" y="208" width="21" height="27" fill="#d6ccb6"/><path d="M164 215h13M164 221h11M164 227h8" stroke="#3a2c22" stroke-width="1.4"/></g>
+        <rect y="300" width="800" height="40" fill="#020304"/>
+      </svg></div>
+      <h1>KARABASAN</h1>
+      <p class="lede">Gece, sisli bir orman. Ağaçlara çakılmış sekiz sayfa var. Kırmızı külahlı bir şey seni izliyor; ona uzun bakma.</p>
+      <label for="nick">Adın</label>
+      <input id="nick" maxlength="16" autocomplete="nickname" placeholder="Takma ad" style="max-width:320px">
+      <div class="grid2">
+        <div class="box"><h3>Tek başına</h3><p>Sen, fenerin ve sekiz sayfa.</p><button id="solo" disabled>Orman hazırlanıyor…</button></div>
+        <div class="box" id="onlineBox"><h3>Arkadaşlarla</h3><p>Oda kur, ekrandaki QR kodu okutsunlar ya da kodu girsinler. Üyelik gerekmez.</p>
+          <div class="row"><button id="create" disabled>Oda kur</button></div>
+          <div class="join" style="margin-top:10px"><input id="code" maxlength="4" placeholder="KOD" aria-label="Oda kodu" autocapitalize="characters"><button id="join" class="ghost" disabled>Katıl</button></div>
+          <p class="note" id="netnote">Sunucu kontrol ediliyor…</p>
+        </div>
+      </div>
+      <p class="err" id="merr" role="alert"></p>
+      <details><summary>Kontroller</summary>
+        <dl>
+          <dt>W A S D / oklar</dt><dd>Yürü (← → ile de dönebilirsin)</dd>
+          <dt>Fare</dt><dd>Etrafına bak. Fare kilitlenmezse basılı tutup sürükle.</dd>
+          <dt>Shift</dt><dd>Koş, nefesin yettiği kadar</dd>
+          <dt>F</dt><dd>Feneri aç ya da kapat</dd>
+          <dt>E / tık / boşluk</dt><dd>Sayfayı al</dd>
+          <dt>Esc</dt><dd>Duraklat (tek başına oyunda)</dd>
+          <dt>Dokunmatik</dt><dd>Sol yarı yürür, sağ yarı bakar; düğmeler sağ altta</dd>
+        </dl>
+      </details>
+      <p class="note">Kulaklık tak, sesi aç. Karabasan'ın yaklaştığını önce duyarsın.</p>
+    </div>
+  </section>
+
+  <section id="lobby" class="screen" hidden>
+    <div class="card">
+      <div class="lobtop">
+        <div><p class="k">Oda kodu</p><p class="code" id="lcode">····</p>
+          <p class="link" id="llink"></p>
+          <div class="row"><button id="copy" class="ghost">Linki kopyala</button></div></div>
+        <canvas id="qr" width="232" height="232" aria-label="Odaya katılım QR kodu"></canvas>
+      </div>
+      <div class="seg" id="modes"><button data-mode="coop">Birlikte</button><button data-mode="teams">2 takım: sayfa yarışı</button></div>
+      <p id="mdesc"></p>
+      <div class="teams" id="teams"></div>
+      <div class="lbtns"><button id="swap" class="ghost">Takım değiştir</button><button id="lstart">Oyunu başlat</button><p id="lwait"></p><button id="lleave" class="ghost">Odadan çık</button></div>
+      <p class="err" id="lerr" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="pause" class="screen" hidden>
+    <div class="card"><h2 id="ptitle">Duraklatıldı</h2><p id="ptext">Orman seni bekliyor.</p><div class="row"><button id="resume">Devam et</button><button id="quit" class="ghost">Menüye dön</button></div></div>
+  </section>
+
+  <section id="end" class="screen" hidden>
+    <div class="card"><h2 id="etitle"></h2><p id="etext"></p><div class="stats" id="estats"></div>
+      <div class="row" id="ebtns"><button id="again">Tekrar oyna</button><button id="emenu" class="ghost">Menüye dön</button></div><p class="note" id="enote"></p></div>
+  </section>
+</div>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

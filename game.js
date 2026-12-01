@@ -320,7 +320,7 @@ void main(){
   const P = { x: KB.START.x, z: KB.START.z, yaw: 0, pitch: 0, bob: 0, bobA: 0, ey: 0, step: 0 };
   let light = true, bat = 1, sta = 1, tired = false, run = false, S = 0, LD = [0, 0, -1];
   const G = { online: false, mode: 'coop', notes: [], taken: [], me: 0, others: new Map(), K: { on: false, x: 0, z: -40, yaw: 0, jump: 0 }, room: null, alive: true, t0: 0, result: null, pendingEnd: null, specIdx: 0, myGot: 0 };
-  let ct = 0, wt = 0, kSeenPrev = false, lastSting = -99, cand = -1, msgT = 0;
+  let ct = 0, wt = 0, kSeenPrev = false, lastSting = -99, cand = -1, msgT = 0, lastJump = -1;
   const pagesTaken = () => G.taken.filter(Boolean).length;
   const lightOn = () => light && bat > 0;
 
@@ -339,7 +339,7 @@ void main(){
     wrap.classList.add('on', 'g'); st = 'play'; T = 0;
     $('spec').style.display = 'none';
     initAudio(); lockReq();
-    showMsg(G.mode === 'teams' ? 'Sayfalar için yarış. Karabasan herkesi avlıyor.' : 'Ormanda sekiz sayfa var. Hepsini bul.', coarse ? 'Sol yarı: yürü · Sağ yarı: bak · Al: sayfayı al' : 'F: fener · Shift: koş · E: sayfayı al', 5);
+    showMsg(G.mode === 'teams' ? 'Sayfalar için yarış. Karabasan herkesi avlıyor.' : 'Ormanda sekiz sayfa var. Hepsini bul.', coarse ? 'Toprak yolları izle · Sayfaya yaklaşınca Al düğmesi yanar' : 'Toprak yolları izle · F: fener · Shift: koş · E: sayfayı al', 6);
     updHud();
   }
 
@@ -728,13 +728,17 @@ void main(){
 
     cand = -1;
     if (st === 'play') {
-      let bd = 2.4;
+      let bd = 3.1;
       G.notes.forEach((ai, i) => {
         if (G.taken[i]) return; const a = world.anchors[ai].p, d = [a[0] - P.x, a[1] - P.ey, a[2] - P.z], l = Math.hypot(d[0], d[1], d[2]);
-        if (l < bd && V.dot(fwd, V.mul(d, 1 / l)) > .78) { bd = l; cand = i; }
+        if (l < bd && V.dot(fwd, V.mul(d, 1 / l)) > .65) { bd = l; cand = i; }
       });
-      const pr = $('pr'); pr.textContent = coarse ? 'Al düğmesi: sayfayı al' : 'E · sayfayı al'; pr.style.opacity = cand >= 0 ? 1 : 0;
+      const pr = $('pr'); pr.textContent = coarse ? 'Sayfa burada · Al düğmesine bas' : 'E · sayfayı al'; pr.style.opacity = cand >= 0 ? 1 : 0; $('tTake').classList.toggle('ready', cand >= 0);
 
+      if (G.K.on && G.K.jump !== lastJump) {
+        lastJump = G.K.jump; const dx = G.K.x - P.x, dz = G.K.z - P.z, dl = Math.hypot(dx, dz) || 1;
+        if (dl < 26) { const pan = clamp((dx * Math.cos(P.yaw) + dz * Math.sin(P.yaw)) / dl, -1, 1), v = .32 * (1 - dl / 30); burst(.05, 'highpass', 1700, .8, v, pan || .01); setTimeout(() => burst(.07, 'bandpass', 900, 1, v * .8, pan || .01), 90); }
+      }
       if (G.K.on) {
         const me = { x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch, light: lightOn() }, d = KB.sees(world, G.K, me), dist = Math.hypot(G.K.x - P.x, G.K.z - P.z), pages = pagesTaken();
         if (d >= 0) S += dt * (1.7 / Math.max(d, 1.5)) * (.65 + .07 * pages); else S -= dt * .2;

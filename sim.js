@@ -373,9 +373,9 @@
   }
   function place(world, K, T, pages, rand, players) {
     for (let i = 0; i < 80; i++) {
-      const amb = pages >= 4 && rand() < .25;
+      const amb = rand() < (pages >= 4 ? .25 : .14);
       const th = i >= 40 ? rand() * TAU : amb ? T.yaw + (rand() - .5) * .7 : T.yaw + Math.PI + (rand() - .5) * 2.4;
-      const D = amb ? 13 + rand() * 6 : Math.max(9, 30 - 2.6 * pages) + rand() * 7;
+      const D = amb ? 15 + rand() * 6 : Math.max(9, 22 - 1.9 * pages) + rand() * 6;
       const x = T.x + Math.sin(th) * D, z = T.z - Math.cos(th) * D;
       if (Math.abs(x) > 85 || Math.abs(z) > 85) continue;
       if (!world.free(x, z, .6)) continue;
@@ -387,20 +387,20 @@
   function kStep(world, K, players, pages, t, dt, rand) {
     const alive = players.filter(p => p.alive);
     if (!alive.length) return;
-    if (!K.on) { if (pages > 0 || t > 70) { K.on = true; K.timer = 0; } else return; }
+    if (!K.on) { if (pages > 0 || t > 35) { K.on = true; K.timer = 0; } else return; }
     let seenAny = false;
     for (const p of alive) if (sees(world, K, p) >= 0) { seenAny = true; break; }
     K.seen = seenAny;
     let tg = alive[0], best = 1e9;
     for (const p of alive) { const d = Math.hypot(p.x - K.x, p.z - K.z); if (d < best) { best = d; tg = p; } }
     if (!seenAny) {
-      const v = .25 + .1 * pages;
+      const v = .35 + .1 * pages;
       if (best > 2) { K.x += (tg.x - K.x) / best * v * dt; K.z += (tg.z - K.z) / best * v * dt; }
       K.timer -= dt;
       if (K.timer <= 0) {
         const T = alive[Math.floor(rand() * alive.length)];
         place(world, K, T, pages, rand, players);
-        K.timer = Math.max(2.5, Math.max(3.5, 10 - .8 * pages) * (.7 + rand() * .6) / Math.sqrt(alive.length));
+        K.timer = Math.max(2.5, Math.max(3.5, 9 - .7 * pages) * (.7 + rand() * .6) / Math.sqrt(alive.length));
       }
     }
     K.yaw = Math.atan2(tg.x - K.x, tg.z - K.z);
@@ -444,7 +444,7 @@
     const p = this.players.get(id);
     if (this.phase !== 'play' || !p || !p.alive || !(i >= 0 && i < NOTE_COUNT) || this.taken[i]) return null;
     const a = world.anchors[this.notes[i]];
-    if (Math.hypot(p.x - a.p[0], p.z - a.p[2]) > 4) return null;
+    if (Math.hypot(p.x - a.p[0], p.z - a.p[2]) > 4.5) return null;
     this.taken[i] = { by: id, team: p.team }; p.got++;
     return this.taken[i];
   };
